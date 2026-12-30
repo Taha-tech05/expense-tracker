@@ -31,7 +31,7 @@ There are no tests yet (`pytest` and `pytest-flask` are installed for them), and
 
   The database file is `expense_tracker.db` (gitignored).
 - Pages extend `templates/base.html`, which provides the navbar and footer and the `title`, `head`, `content` and `scripts` blocks.
-- The login and register templates already POST to `/login` and `/register` and display an `error` variable, but those routes currently accept GET only.
+- The login and register templates already POST to `/login` and `/register` and display an `error` variable.
 - All styling is in `static/css/style.css`. Use the CSS variables defined in its `:root` for colors, fonts and radii.
 
 ## Conventions

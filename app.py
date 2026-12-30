@@ -1,11 +1,23 @@
 import os
 import secrets
 import sqlite3
+from datetime import date, datetime
+from itertools import groupby
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_totals,
+    get_db,
+    get_expense_summary,
+    get_recent_expenses,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # Without SECRET_KEY set, a restart signs everyone out.
@@ -14,6 +26,11 @@ app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 with app.app_context():
     init_db()
     seed_db()
+
+
+@app.template_filter("rupees")
+def rupees(value):
+    return f"₹{value:,.2f}"
 
 
 # ------------------------------------------------------------------ #
@@ -85,14 +102,62 @@ def logout():
     return redirect(url_for("landing"))
 
 
+@app.route("/profile")
+def profile():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    try:
+        user = get_user_by_id(user_id)
+        if user is None:
+            session.clear()
+            return redirect(url_for("login"))
+        summary = get_expense_summary(user_id)
+        category_rows = get_category_totals(user_id)
+        recent = get_recent_expenses(user_id)
+    except sqlite3.Error:
+        app.logger.exception("Could not load the profile page")
+        return render_template("profile.html", load_error=True), 500
+
+    total = summary["total"]
+    categories = [
+        {
+            "name": row["category"],
+            "total": row["total"],
+            "percent": row["total"] / total * 100 if total else 0,
+        }
+        for row in category_rows
+    ]
+    days = [
+        {
+            "date": date.fromisoformat(day).strftime("%d %b %Y"),
+            "expenses": [
+                {
+                    "category": row["category"],
+                    "description": row["description"] or "—",
+                    "amount": row["amount"],
+                }
+                for row in rows
+            ],
+        }
+        for day, rows in groupby(recent, key=lambda row: row["date"])
+    ]
+
+    return render_template(
+        "profile.html",
+        user=user,
+        member_since=datetime.fromisoformat(user["created_at"]).strftime("%B %Y"),
+        total=total,
+        count=summary["count"],
+        categories=categories,
+        days=days,
+    )
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
 
 
 @app.route("/expenses/add")
