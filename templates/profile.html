@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, category_icon %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block content %}
+<section class="profile-section">
+    {% if load_error %}
+    <div class="profile-state" role="alert">
+        {{ icon("triangle-alert") }}
+        <h1 class="profile-heading">We couldn't load your profile.</h1>
+        <p><a href="{{ url_for('profile') }}" class="btn-ghost">Try again</a></p>
+    </div>
+    {% else %}
+    <header class="profile-header profile-enter">
+        <span class="profile-avatar" aria-hidden="true">{{ user.name[:1]|upper }}</span>
+        <div>
+            <h1 class="profile-name">{{ user.name }}</h1>
+            <p class="profile-meta">{{ user.email }} · Member since {{ member_since }}</p>
+        </div>
+    </header>
+
+    <div class="profile-total profile-enter">
+        <div>
+            <p class="profile-meta">Total spent</p>
+            <p class="profile-figure" data-count-to="{{ total }}">{{ total|rupees }}</p>
+        </div>
+        <div class="profile-facts">
+            <p>{{ count }} expense{{ "" if count == 1 else "s" }}</p>
+            <p>Top category: <strong>{{ categories[0].name if categories else "—" }}</strong></p>
+        </div>
+    </div>
+
+    {% if count == 0 %}
+    <div class="profile-state profile-enter">
+        {{ icon("wallet") }}
+        <p>No expenses yet.</p>
+    </div>
+    {% else %}
+    <div class="profile-columns profile-enter">
+        <section aria-labelledby="categories-heading">
+            <h2 class="profile-heading" id="categories-heading">Where it went</h2>
+            <ul class="profile-list">
+                {% for category in categories %}
+                <li class="profile-row">
+                    {{ category_icon(category.name) }}
+                    <div class="profile-text">
+                        <div class="profile-line">
+                            <span>{{ category.name }}</span>
+                            <span class="profile-amount">{{ category.total|rupees }}
+                                <span class="profile-share">{{ category.percent|round|int }}%</span></span>
+                        </div>
+                        <div class="profile-track" aria-hidden="true">
+                            <div class="profile-bar profile-cat-{{ category.name|lower }}" style="width: {{ category.percent }}%"></div>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section aria-labelledby="activity-heading">
+            <h2 class="profile-heading" id="activity-heading">Recent activity</h2>
+            {% for day in days %}
+            <h3 class="profile-day">{{ day.date }}</h3>
+            <ul class="profile-list profile-activity">
+                {% for expense in day.expenses %}
+                <li class="profile-row">
+                    {{ category_icon(expense.category) }}
+                    <div class="profile-text">
+                        <div class="profile-line">
+                            <span>{{ expense.description }}</span>
+                            <span class="profile-amount">{{ expense.amount|rupees }}</span>
+                        </div>
+                        <p class="profile-meta">{{ expense.category }}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endfor %}
+        </section>
+    </div>
+    {% endif %}
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}
