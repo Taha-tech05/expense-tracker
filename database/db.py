@@ -99,40 +99,44 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_expense_summary(user_id):
+def get_expense_summary(user_id, date_from=None, date_to=None):
     """Return the total amount (0 if none) and count of the user's expenses."""
     conn = get_db()
     try:
         return conn.execute(
             "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ?",
-            (user_id,),
+            "FROM expenses WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?)",
+            (user_id, date_from, date_from, date_to, date_to),
         ).fetchone()
     finally:
         conn.close()
 
 
-def get_category_totals(user_id):
+def get_category_totals(user_id, date_from=None, date_to=None):
     """Return the user's total per category, largest first."""
     conn = get_db()
     try:
         return conn.execute(
             "SELECT category, SUM(amount) AS total FROM expenses WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?) "
             "GROUP BY category ORDER BY total DESC, category",
-            (user_id,),
+            (user_id, date_from, date_from, date_to, date_to),
         ).fetchall()
     finally:
         conn.close()
 
 
-def get_recent_expenses(user_id, limit=10):
+def get_recent_expenses(user_id, limit=10, date_from=None, date_to=None):
     """Return the user's newest expenses, at most `limit` of them."""
     conn = get_db()
     try:
         return conn.execute(
             "SELECT id, date, category, description, amount FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?) "
+            "ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, date_from, date_from, date_to, date_to, limit),
         ).fetchall()
     finally:
         conn.close()
