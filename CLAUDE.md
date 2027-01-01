@@ -21,6 +21,8 @@ pytest tests/test_file.py::test_name           # single test
 
 There are no tests yet (`pytest` and `pytest-flask` are installed for them), and no linter or build step is configured.
 
+After implementing a feature or step, use the `spec-test-writer` subagent to write its tests from the spec.
+
 ## Architecture
 
 - All routes live in `app.py`; there are no blueprints or app factory. Tests need to import the module-level `app` (pytest-flask expects an `app` fixture that returns it).

@@ -9,7 +9,7 @@
     <div class="profile-state" role="alert">
         {{ icon("triangle-alert") }}
         <h1 class="profile-heading">We couldn't load your profile.</h1>
-        <p><a href="{{ url_for('profile') }}" class="btn-ghost">Try again</a></p>
+        <p><a href="{{ retry_url }}" class="btn-ghost">Try again</a></p>
     </div>
     {% else %}
     <header class="profile-header profile-enter">
@@ -20,9 +20,27 @@
         </div>
     </header>
 
+    {% if filter_error %}
+    <div class="auth-error" role="alert">{{ filter_error }}</div>
+    {% endif %}
+    <form method="get" action="{{ url_for('profile') }}" class="profile-filter profile-enter">
+        <div class="form-group">
+            <label for="from">From</label>
+            <input type="date" id="from" name="from" class="form-input" value="{{ from_value }}">
+        </div>
+        <div class="form-group">
+            <label for="to">To</label>
+            <input type="date" id="to" name="to" class="form-input" value="{{ to_value }}">
+        </div>
+        <button type="submit" class="btn-primary">Apply</button>
+        {% if submitted %}
+        <a href="{{ url_for('profile') }}" class="btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+
     <div class="profile-total profile-enter">
         <div>
-            <p class="profile-meta">Total spent</p>
+            <p class="profile-meta">Total spent{% if range_text %} · {{ range_text }}{% endif %}</p>
             <p class="profile-figure" data-count-to="{{ total }}">{{ total|rupees }}</p>
         </div>
         <div class="profile-facts">
@@ -34,7 +52,7 @@
     {% if count == 0 %}
     <div class="profile-state profile-enter">
         {{ icon("wallet") }}
-        <p>No expenses yet.</p>
+        <p>{{ "No expenses in this date range." if range_text else "No expenses yet." }}</p>
     </div>
     {% else %}
     <div class="profile-columns profile-enter">
