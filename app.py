@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 import sqlite3
 from datetime import date, datetime
@@ -8,6 +9,8 @@ from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from database.db import (
+    CATEGORIES,
+    create_expense,
     create_user,
     get_category_totals,
     get_db,
@@ -211,14 +214,79 @@ def profile():
     )
 
 
+MAX_AMOUNT = 10_000_000
+MAX_DESCRIPTION = 200
+
+
+def expense_error(amount, category, day, description):
+    """Return the message for the first invalid field, or None."""
+    if not (amount and category and day):
+        return "Amount, category and date are required."
+    # float() alone would also accept "nan", "inf", "1e3" and "1_000".
+    plain = re.fullmatch(r"\d+(\.\d{1,2})?", amount, re.ASCII)
+    if not (plain and 0 < float(amount) <= MAX_AMOUNT):
+        return "Enter an amount between ₹0.01 and ₹10,000,000 with up to 2 decimal places."
+    if category not in CATEGORIES:
+        return "Choose a valid category."
+    if not parse_date(day):
+        return "Enter a valid date."
+    if len(description) > MAX_DESCRIPTION:
+        return "Description must be 200 characters or fewer."
+    return None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    values = {
+        field: request.form.get(field, "").strip()
+        for field in ("amount", "category", "date", "description")
+    }
+
+    def show_form(error=None, status=200):
+        page = render_template(
+            "add_expense.html", categories=CATEGORIES, error=error, **values
+        )
+        return page, status
+
+    try:
+        if get_user_by_id(user_id) is None:
+            session.clear()
+            return redirect(url_for("login"))
+
+        if request.method == "GET":
+            values["date"] = date.today().isoformat()
+            return show_form()
+
+        error = expense_error(
+            values["amount"],
+            values["category"],
+            values["date"],
+            values["description"],
+        )
+        if error:
+            return show_form(error)
+
+        create_expense(
+            user_id,
+            float(values["amount"]),
+            values["category"],
+            values["date"],
+            values["description"] or None,
+        )
+    except sqlite3.Error:
+        app.logger.exception("Could not save the expense")
+        return show_form("Could not save the expense. Please try again.", 500)
+
+    return redirect(url_for("profile"))
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
 
 
 @app.route("/expenses/<int:id>/edit")

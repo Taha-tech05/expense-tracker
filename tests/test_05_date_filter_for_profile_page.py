@@ -707,7 +707,6 @@ def test_recent_expenses_applies_the_range_before_the_limit(two_users):
 # ------------------------------------------------------------------ #
 
 @pytest.mark.parametrize("url", [
-    "/expenses/add",
     "/expenses/1/edit",
     "/expenses/1/delete",
 ])

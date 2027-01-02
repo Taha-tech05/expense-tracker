@@ -142,6 +142,20 @@ def get_recent_expenses(user_id, limit=10, date_from=None, date_to=None):
         conn.close()
 
 
+def create_expense(user_id, amount, category, expense_date, description=None):
+    """Insert an expense and return its id."""
+    conn = get_db()
+    try:
+        with conn:
+            return conn.execute(
+                "INSERT INTO expenses (user_id, amount, category, date, description) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, amount, category, expense_date, description),
+            ).lastrowid
+    finally:
+        conn.close()
+
+
 def seed_db():
     """Insert a demo user and sample expenses, only if there are no users yet."""
     conn = get_db()
